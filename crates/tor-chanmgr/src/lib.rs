@@ -70,7 +70,9 @@ use tor_proto::channel::Channel;
 #[cfg(feature = "experimental-api")]
 use tor_proto::memquota::ChannelAccount;
 use tor_proto::memquota::ToplevelAccount;
+use tracing::Instrument;
 use tracing::debug;
+use tracing::instrument;
 use void::{ResultVoidErrExt, Void};
 
 pub use err::Error;
@@ -250,24 +252,22 @@ impl<R: Runtime> ChanMgr<R> {
     ///
     /// Returns a [`TaskHandle`] that can be used to manage
     /// those daemon tasks that poll periodically.
+    #[instrument(level = "trace", skip_all)]
     pub fn launch_background_tasks(
         self: &Arc<Self>,
         runtime: &R,
         netdir: Arc<dyn NetDirProvider>,
     ) -> Result<Vec<TaskHandle>> {
         runtime
-            .spawn(Self::continually_update_channels_config(
-                Arc::downgrade(self),
-                netdir,
-            ))
+            .spawn(
+                Self::continually_update_channels_config(Arc::downgrade(self), netdir)
+                    .in_current_span(),
+            )
             .map_err(|e| Error::from_spawn("channels config task", e))?;
 
         let (sched, handle) = TaskSchedule::new(runtime.clone());
         runtime
-            .spawn(Self::continually_expire_channels(
-                sched,
-                Arc::downgrade(self),
-            ))
+            .spawn(Self::continually_expire_channels(sched, Arc::downgrade(self)).in_current_span())
             .map_err(|e| Error::from_spawn("channel expiration task", e))?;
         Ok(vec![handle])
     }
@@ -294,6 +294,7 @@ impl<R: Runtime> ChanMgr<R> {
     /// If there is already a channel launch attempt in progress, this
     /// function will wait until that launch is complete, and succeed
     /// or fail depending on its outcome.
+    #[instrument(level = "trace", skip_all)]
     pub async fn get_or_launch<T: ChanTarget + ?Sized>(
         &self,
         target: &T,
@@ -381,6 +382,7 @@ impl<R: Runtime> ChanMgr<R> {
     /// make sure that no other code with access to this `ChanMgr` will be able
     /// to use the channel.
     #[cfg(feature = "experimental-api")]
+    #[instrument(level = "trace", skip_all)]
     pub async fn build_unmanaged_channel(
         &self,
         target: impl tor_linkspec::IntoOwnedChanTarget,
@@ -402,6 +404,7 @@ impl<R: Runtime> ChanMgr<R> {
     ///
     /// This is a daemon task that runs indefinitely in the background,
     /// and exits when we find that `chanmgr` is dropped.
+    #[instrument(level = "trace", skip_all)]
     async fn continually_update_channels_config(
         self_: Weak<Self>,
         netdir: Arc<dyn NetDirProvider>,
@@ -443,6 +446,7 @@ impl<R: Runtime> ChanMgr<R> {
     /// Exist when we find that `chanmgr` is dropped
     ///
     /// This is a daemon task that runs indefinitely in the background
+    #[instrument(level = "trace", skip_all)]
     async fn continually_expire_channels(mut sched: TaskSchedule<R>, chanmgr: Weak<Self>) {
         while sched.next().await.is_some() {
             let Some(cm) = Weak::upgrade(&chanmgr) else {

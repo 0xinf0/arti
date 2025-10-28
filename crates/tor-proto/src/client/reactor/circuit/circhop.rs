@@ -32,7 +32,7 @@ use tor_cell::relaycell::{
 };
 
 use tor_error::{Bug, internal};
-use tracing::{trace, warn};
+use tracing::{instrument, trace, warn};
 
 use std::num::NonZeroU32;
 use std::pin::Pin;
@@ -365,6 +365,7 @@ impl CircHop {
     /// Check if we should send an XON message.
     ///
     /// If we should, then returns the XON message that should be sent.
+    #[instrument(level = "trace", skip(self))]
     pub(crate) fn maybe_send_xon(
         &mut self,
         rate: XonKbpsEwma,

@@ -88,7 +88,7 @@ use oneshot_fused_workaround as oneshot;
 use tor_netdoc::doc::netstatus::ProtoStatuses;
 use tor_rtcompat::Runtime;
 use tor_rtcompat::scheduler::{TaskHandle, TaskSchedule};
-use tracing::{debug, info, trace, warn};
+use tracing::{Instrument, debug, info, instrument, trace, warn};
 
 use std::marker::PhantomData;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -233,6 +233,7 @@ impl<R: Runtime> DirProvider for Arc<DirMgr<R>> {
         DirMgr::reconfigure(self, new_config, how)
     }
 
+    #[instrument(level = "trace", skip_all)]
     async fn bootstrap(&self) -> Result<()> {
         DirMgr::bootstrap(self).await
     }
@@ -437,6 +438,7 @@ impl<R: Runtime> DirMgr<R> {
     /// Panics if the `DirMgr` passed to this function was not created in online mode, such as
     /// via `load_once`.
     #[allow(clippy::cognitive_complexity)] // TODO: Refactor
+    #[instrument(level = "trace", skip_all)]
     pub async fn bootstrap(self: &Arc<Self>) -> Result<()> {
         if self.offline {
             return Err(Error::OfflineMode);
@@ -491,39 +493,50 @@ impl<R: Runtime> DirMgr<R> {
         // Whether we loaded or not, we now start downloading.
         let dirmgr_weak = Arc::downgrade(self);
         self.runtime
-            .spawn(async move {
-                // Use an RAII guard to make sure that when this task exits, the
-                // TaskSchedule object is put back.
-                //
-                // TODO(nick): Putting the schedule back isn't actually useful
-                // if the task exits _after_ we've bootstrapped for the first
-                // time, because of how bootstrap_started works.
-                let mut schedule = scopeguard::guard(schedule, |schedule| {
-                    if let Some(dm) = Weak::upgrade(&dirmgr_weak) {
-                        *dm.task_schedule.lock().expect("poisoned lock") = Some(schedule);
-                    }
-                });
+            .spawn(
+                async move {
+                    // Use an RAII guard to make sure that when this task exits, the
+                    // TaskSchedule object is put back.
+                    //
+                    // TODO(nick): Putting the schedule back isn't actually useful
+                    // if the task exits _after_ we've bootstrapped for the first
+                    // time, because of how bootstrap_started works.
+                    let mut schedule = scopeguard::guard(schedule, |schedule| {
+                        if let Some(dm) = Weak::upgrade(&dirmgr_weak) {
+                            *dm.task_schedule.lock().expect("poisoned lock") = Some(schedule);
+                        }
+                    });
 
-                // Don't warn when these are Error::ManagerDropped: that
-                // means that the DirMgr has been shut down.
-                if let Err(e) =
-                    Self::reload_until_owner(&dirmgr_weak, &mut schedule, attempt_id, &mut sender)
-                        .await
-                {
-                    match e {
-                        Error::ManagerDropped => {}
-                        _ => warn_report!(e, "Unrecovered error while waiting for bootstrap",),
-                    }
-                } else if let Err(e) =
-                    Self::download_forever(dirmgr_weak.clone(), &mut schedule, attempt_id, sender)
-                        .await
-                {
-                    match e {
-                        Error::ManagerDropped => {}
-                        _ => warn_report!(e, "Unrecovered error while downloading"),
+                    // Don't warn when these are Error::ManagerDropped: that
+                    // means that the DirMgr has been shut down.
+                    if let Err(e) = Self::reload_until_owner(
+                        &dirmgr_weak,
+                        &mut schedule,
+                        attempt_id,
+                        &mut sender,
+                    )
+                    .await
+                    {
+                        match e {
+                            Error::ManagerDropped => {}
+                            _ => warn_report!(e, "Unrecovered error while waiting for bootstrap",),
+                        }
+                    } else if let Err(e) = Self::download_forever(
+                        dirmgr_weak.clone(),
+                        &mut schedule,
+                        attempt_id,
+                        sender,
+                    )
+                    .await
+                    {
+                        match e {
+                            Error::ManagerDropped => {}
+                            _ => warn_report!(e, "Unrecovered error while downloading"),
+                        }
                     }
                 }
-            })
+                .in_current_span(),
+            )
             .map_err(|e| Error::from_spawn("directory updater task", e))?;
 
         if let Some(receiver) = receiver {
@@ -549,6 +562,7 @@ impl<R: Runtime> DirMgr<R> {
 
     /// Return a new directory manager from a given configuration,
     /// bootstrapping from the network as necessary.
+    #[instrument(level = "trace", skip_all)]
     pub async fn bootstrap_from_config(
         config: DirMgrConfig,
         runtime: R,
@@ -644,6 +658,7 @@ impl<R: Runtime> DirMgr<R> {
     /// If we have begin to have a bootstrapped directory, send a
     /// message using `on_complete`.
     #[allow(clippy::cognitive_complexity)] // TODO: Refactor?
+    #[instrument(level = "trace", skip_all)]
     async fn download_forever(
         weak: Weak<Self>,
         schedule: &mut TaskSchedule<R>,

@@ -16,7 +16,7 @@ use tor_proto::channel::kist::KistParams;
 use tor_proto::channel::params::ChannelPaddingInstructionsUpdates;
 use tor_proto::memquota::ChannelAccount;
 use tor_rtcompat::{Runtime, TlsProvider, tls::TlsConnector};
-use tracing::instrument;
+use tracing::{Instrument, instrument};
 
 use async_trait::async_trait;
 use futures::task::SpawnExt;
@@ -243,9 +243,12 @@ where
 
         // 3. Launch a task to run the channel reactor.
         self.runtime
-            .spawn(async {
-                let _ = reactor.run().await;
-            })
+            .spawn(
+                async {
+                    let _ = reactor.run().await;
+                }
+                .in_current_span(),
+            )
             .map_err(|e| Error::from_spawn("channel reactor", e))?;
         Ok(chan)
     }

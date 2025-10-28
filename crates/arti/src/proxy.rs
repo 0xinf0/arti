@@ -18,7 +18,7 @@ use futures::task::SpawnExt;
 use std::io::Result as IoResult;
 use std::net::IpAddr;
 use std::sync::Arc;
-use tracing::{error, info, instrument, warn};
+use tracing::{Instrument, error, info, instrument, warn};
 
 #[allow(unused)]
 use arti_client::HasKind;
@@ -490,7 +490,7 @@ pub(crate) async fn run_proxy_with_listeners<R: Runtime>(
                 // TODO: warn_report doesn't work on anyhow::Error.
                 warn!("connection exited with error: {}", tor_error::Report(e));
             }
-        })?;
+        }.in_current_span())?;
     }
 
     Ok(())
