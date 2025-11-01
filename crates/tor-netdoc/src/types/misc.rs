@@ -141,7 +141,7 @@ mod b16impl {
     impl std::str::FromStr for B16 {
         type Err = Error;
         fn from_str(s: &str) -> Result<Self> {
-            let bytes = hex::decode(s).map_err(|_| {
+            let bytes = const_hex::decode(s).map_err(|_| {
                 EK::BadArgument
                     .at_pos(Pos::at(s))
                     .with_msg("invalid hexadecimal")
@@ -779,7 +779,7 @@ mod fingerprint {
 
     impl Display for Fingerprint {
         fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-            Display::fmt(&hex::encode_upper(self.as_bytes()), f)
+            Display::fmt(&const_hex::encode_upper(self.as_bytes()), f)
         }
     }
 
@@ -1003,8 +1003,9 @@ mod test {
     fn curve25519() -> Result<()> {
         use tor_llcrypto::pk::curve25519::PublicKey;
         let k1 = "ppwthHXW8kXD0f9fE7UPYsOAAu4uj5ORwSomCMxKkz8=";
-        let k2 = hex::decode("a69c2d8475d6f245c3d1ff5f13b50f62c38002ee2e8f9391c12a2608cc4a933f")
-            .unwrap();
+        let k2 =
+            const_hex::decode("a69c2d8475d6f245c3d1ff5f13b50f62c38002ee2e8f9391c12a2608cc4a933f")
+                .unwrap();
         let k2: &[u8; 32] = &k2[..].try_into().unwrap();
 
         let k1: PublicKey = k1.parse::<Curve25519Public>()?.into();
@@ -1038,8 +1039,9 @@ mod test {
     fn ed25519() -> Result<()> {
         use tor_llcrypto::pk::ed25519::Ed25519Identity;
         let k1 = "WVIPQ8oArAqLY4XzkcpIOI6U8KsUJHBQhG8SC57qru0";
-        let k2 = hex::decode("59520f43ca00ac0a8b6385f391ca48388e94f0ab14247050846f120b9eeaaeed")
-            .unwrap();
+        let k2 =
+            const_hex::decode("59520f43ca00ac0a8b6385f391ca48388e94f0ab14247050846f120b9eeaaeed")
+                .unwrap();
 
         let k1: Ed25519Identity = k1.parse::<Ed25519Public>()?.into();
         assert_eq!(k1, Ed25519Identity::from_bytes(&k2).unwrap());
@@ -1191,7 +1193,7 @@ mod test {
         let fp3 = "$7467A97D19CD2B4F2BC0388AA99C5E67710F847E";
         let fp4 = "$7467A97D19CD2B4F2BC0388AA99C5E67710F847E=fred";
 
-        let k = hex::decode(fp2).unwrap();
+        let k = const_hex::decode(fp2).unwrap();
         let k = RsaIdentity::from_bytes(&k[..]).unwrap();
 
         assert_eq!(RsaIdentity::from(fp1.parse::<SpFingerprint>()?), k);

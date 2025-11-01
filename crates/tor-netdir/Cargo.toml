@@ -23,12 +23,12 @@ experimental = ["experimental-api", "testing", "geoip"]
 experimental-api = ["visibility", "__is_experimental"]
 hs-client = ["hs-common"]
 hs-service = ["hs-common", "tor-hscrypto/ope"]
-hs-common = ["digest", "hex", "time", "tor-hscrypto"]
+hs-common = ["digest", "const-hex", "time", "tor-hscrypto"]
 geoip = ["tor-geoip", "__is_experimental"]
 
 # Enable testing-only APIs.  APIs under this feature are not
 # covered by semver.
-testing = ["hex", "postage", "tor-netdoc/build_docs", "__is_experimental"]
+testing = ["const-hex", "postage", "tor-netdoc/build_docs", "__is_experimental"]
 
 full = [
     "hs-client",
@@ -48,10 +48,10 @@ __is_experimental = []
 [dependencies]
 async-trait = "0.1.54"
 bitflags = "2"
+const-hex = { version = "1.16.0", optional = true }
 derive_more = { version = "2.0.1", features = ["full"] }
 digest = { version = "0.10.0", optional = true }
 futures = "0.3.14"
-hex = { version = "0.4", optional = true }
 humantime = "2"
 itertools = "0.14.0"
 num_enum = "0.7"
@@ -76,7 +76,6 @@ visibility = { version = "0.1.0", optional = true }
 
 [dev-dependencies]
 float_eq = "1.0.0"
-hex = "0.4"
 hex-literal = "1.0"
 tor-netdoc = { path = "../tor-netdoc", version = "0.36.0", features = ["build_docs"] }
 [package.metadata.docs.rs]

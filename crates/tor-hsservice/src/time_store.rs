@@ -596,7 +596,7 @@ mod test {
         );
 
         let mpack = rmp_serde::to_vec_named(&stored).unwrap();
-        println!("{}", hex::encode(&mpack));
+        println!("{}", const_hex::encode(&mpack));
         assert_eq!(
             mpack,
             chain!(

@@ -89,7 +89,7 @@ impl std::fmt::Debug for Executable {
             f,
             "Executable[{}; {} ]",
             std::env::consts::ARCH,
-            hex::encode(&self.buffer[..])
+            const_hex::encode(&self.buffer[..])
         )
     }
 }

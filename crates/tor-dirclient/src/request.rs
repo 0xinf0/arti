@@ -215,7 +215,7 @@ impl ConsensusRequest {
 /// If the digests list is empty, returns None instead.
 //
 // In principle this ought to be doable with much less allocating,
-// starting with hex::encode etc.
+// starting with const_hex::encode etc.
 fn digest_list_stringify<'d, D, DL, EF>(digests: DL, encode: EF, sep: &str) -> Option<String>
 where
     DL: IntoIterator<Item = &'d D> + 'd,
@@ -251,7 +251,7 @@ impl sealed::RequestableInner for ConsensusRequest {
                 uri.push_str(flav.name());
             }
         }
-        let d_encode_hex = |id: &RsaIdentity| hex::encode(id.as_bytes());
+        let d_encode_hex = |id: &RsaIdentity| const_hex::encode(id.as_bytes());
         if let Some(ids) = digest_list_stringify(&self.authority_ids, d_encode_hex, "+") {
             // With authorities, "../consensus/<F1>+<F2>+<F3>"
             uri.push('/');
@@ -271,7 +271,9 @@ impl sealed::RequestableInner for ConsensusRequest {
         }
 
         // Possibly, add an X-Or-Diff-From-Consensus header.
-        if let Some(ids) = digest_list_stringify(&self.last_consensus_sha3_256, hex::encode, ", ") {
+        if let Some(ids) =
+            digest_list_stringify(&self.last_consensus_sha3_256, const_hex::encode, ", ")
+        {
             req = req.header("X-Or-Diff-From-Consensus", &ids);
         }
 
@@ -345,8 +347,8 @@ impl sealed::RequestableInner for AuthCertRequest {
             .map(|id| {
                 format!(
                     "{}-{}",
-                    hex::encode(id.id_fingerprint.as_bytes()),
-                    hex::encode(id.sk_fingerprint.as_bytes())
+                    const_hex::encode(id.id_fingerprint.as_bytes()),
+                    const_hex::encode(id.sk_fingerprint.as_bytes())
                 )
             })
             .collect();
@@ -492,7 +494,7 @@ impl sealed::RequestableInner for RouterDescRequest {
         match self.requested_descriptors {
             RequestedDescs::Digests(ref digests) => {
                 uri.push_str("d/");
-                let ids = digest_list_stringify(digests, hex::encode, "+")
+                let ids = digest_list_stringify(digests, const_hex::encode, "+")
                     .ok_or(RequestError::EmptyRequest)?;
                 uri.push_str(&ids);
             }
@@ -806,7 +808,7 @@ mod test {
     #[test]
     fn test_consensus_request() -> Result<()> {
         let d1 = RsaIdentity::from_bytes(
-            &hex::decode("03479E93EBF3FF2C58C1C9DBF2DE9DE9C2801B3E").unwrap(),
+            &const_hex::decode("03479E93EBF3FF2C58C1C9DBF2DE9DE9C2801B3E").unwrap(),
         )
         .unwrap();
 

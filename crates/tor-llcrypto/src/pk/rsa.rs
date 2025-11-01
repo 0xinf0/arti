@@ -61,7 +61,7 @@ impl ConstantTimeEq for RsaIdentity {
 
 impl fmt::Display for RsaIdentity {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "${}", hex::encode(&self.id.as_ref()[..]))
+        write!(f, "${}", const_hex::encode(&self.id.as_ref()[..]))
     }
 }
 impl fmt::Debug for RsaIdentity {
@@ -74,7 +74,7 @@ impl safelog::Redactable for RsaIdentity {
     /// Warning: This displays 16 bits of the RSA identity, which is
     /// enough to narrow down a public relay by a great deal.
     fn display_redacted(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "${}…", hex::encode(&self.id.as_ref()[..1]))
+        write!(f, "${}…", const_hex::encode(&self.id.as_ref()[..1]))
     }
 
     fn debug_redacted(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -88,7 +88,7 @@ impl serde::Serialize for RsaIdentity {
         S: serde::Serializer,
     {
         if serializer.is_human_readable() {
-            serializer.serialize_str(&hex::encode(&self.id.as_ref()[..]))
+            serializer.serialize_str(&const_hex::encode(&self.id.as_ref()[..]))
         } else {
             serializer.serialize_bytes(&self.id.as_ref()[..])
         }
@@ -169,7 +169,7 @@ impl RsaIdentity {
     /// The string must have no spaces, or any extra characters.
     pub fn from_hex(s: &str) -> Option<Self> {
         let mut array = [0_u8; 20];
-        match hex::decode_to_slice(s, &mut array) {
+        match const_hex::decode_to_slice(s, &mut array) {
             Err(_) => None,
             Ok(()) => Some(RsaIdentity::from(array)),
         }

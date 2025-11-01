@@ -353,7 +353,7 @@ impl SqliteStore {
         digest: &[u8],
         expires: OffsetDateTime,
     ) -> Result<blob_handle::SavedBlobHandle<'_>> {
-        let digest = hex::encode(digest);
+        let digest = const_hex::encode(digest);
         let digeststr = format!("{}-{}", digest_type, digest);
         let fname = format!("{}_{}", doctype, digeststr);
 
@@ -704,7 +704,7 @@ impl Store for SqliteStore {
         &self,
         d: &[u8; 32],
     ) -> Result<Option<(InputString, ConsensusMeta)>> {
-        let digest = hex::encode(d);
+        let digest = const_hex::encode(d);
         let mut stmt = self
             .conn
             .prepare(FIND_CONSENSUS_AND_META_BY_DIGEST_OF_SIGNED)?;
@@ -756,7 +756,7 @@ impl Store for SqliteStore {
                 valid_until,
                 flavor.name(),
                 pending,
-                hex::encode(sha3_of_signed),
+                const_hex::encode(sha3_of_signed),
                 h.digest_string()
             ],
         )?;
@@ -764,7 +764,7 @@ impl Store for SqliteStore {
         Ok(())
     }
     fn mark_consensus_usable(&mut self, cmeta: &ConsensusMeta) -> Result<()> {
-        let d = hex::encode(cmeta.sha3_256_of_whole());
+        let d = const_hex::encode(cmeta.sha3_256_of_whole());
         let digest = format!("sha3-256-{}", d);
 
         let tx = self.conn.transaction()?;
@@ -775,7 +775,7 @@ impl Store for SqliteStore {
         Ok(())
     }
     fn delete_consensus(&mut self, cmeta: &ConsensusMeta) -> Result<()> {
-        let d = hex::encode(cmeta.sha3_256_of_whole());
+        let d = const_hex::encode(cmeta.sha3_256_of_whole());
         let digest = format!("sha3-256-{}", d);
 
         // TODO: We should probably remove the blob as well, but for now
@@ -793,8 +793,8 @@ impl Store for SqliteStore {
         let mut stmt = self.conn.prepare(FIND_AUTHCERT)?;
 
         for ids in certs {
-            let id_digest = hex::encode(ids.id_fingerprint.as_bytes());
-            let sk_digest = hex::encode(ids.sk_fingerprint.as_bytes());
+            let id_digest = const_hex::encode(ids.id_fingerprint.as_bytes());
+            let sk_digest = const_hex::encode(ids.sk_fingerprint.as_bytes());
             if let Some(contents) = stmt
                 .query_row(params![id_digest, sk_digest], |row| row.get::<_, String>(0))
                 .optional()?
@@ -810,8 +810,8 @@ impl Store for SqliteStore {
         let mut stmt = tx.prepare(INSERT_AUTHCERT)?;
         for (meta, content) in certs {
             let ids = meta.key_ids();
-            let id_digest = hex::encode(ids.id_fingerprint.as_bytes());
-            let sk_digest = hex::encode(ids.sk_fingerprint.as_bytes());
+            let id_digest = const_hex::encode(ids.id_fingerprint.as_bytes());
+            let sk_digest = const_hex::encode(ids.sk_fingerprint.as_bytes());
             let published: OffsetDateTime = meta.published().into();
             let expires: OffsetDateTime = meta.expires().into();
             stmt.execute(params![id_digest, sk_digest, published, expires, content])?;
@@ -828,7 +828,7 @@ impl Store for SqliteStore {
         // TODO(nickm): Should I speed this up with a transaction, or
         // does it not matter for queries?
         for md_digest in digests {
-            let h_digest = hex::encode(md_digest);
+            let h_digest = const_hex::encode(md_digest);
             if let Some(contents) = stmt
                 .query_row(params![h_digest], |row| row.get::<_, String>(0))
                 .optional()?
@@ -846,7 +846,7 @@ impl Store for SqliteStore {
         let mut stmt = tx.prepare(INSERT_MD)?;
 
         for (content, md_digest) in digests {
-            let h_digest = hex::encode(md_digest);
+            let h_digest = const_hex::encode(md_digest);
             stmt.execute(params![h_digest, when, content])?;
         }
         stmt.finalize()?;
@@ -859,7 +859,7 @@ impl Store for SqliteStore {
         let when: OffsetDateTime = when.into();
 
         for md_digest in digests {
-            let h_digest = hex::encode(md_digest);
+            let h_digest = const_hex::encode(md_digest);
             stmt.execute(params![when, h_digest])?;
         }
 
@@ -876,7 +876,7 @@ impl Store for SqliteStore {
         // TODO(nickm): Should I speed this up with a transaction, or
         // does it not matter for queries?
         for rd_digest in digests {
-            let h_digest = hex::encode(rd_digest);
+            let h_digest = const_hex::encode(rd_digest);
             if let Some(contents) = stmt
                 .query_row(params![h_digest], |row| row.get::<_, String>(0))
                 .optional()?
@@ -894,7 +894,7 @@ impl Store for SqliteStore {
 
         for (content, when, rd_digest) in digests {
             let when: OffsetDateTime = (*when).into();
-            let h_digest = hex::encode(rd_digest);
+            let h_digest = const_hex::encode(rd_digest);
             stmt.execute(params![h_digest, when, content])?;
         }
         stmt.finalize()?;
@@ -1104,7 +1104,7 @@ mod blob_handle {
 /// Convert a hexadecimal sha3-256 digest from the database into an array.
 fn digest_from_hex(s: &str) -> Result<[u8; 32]> {
     let mut bytes = [0_u8; 32];
-    hex::decode_to_slice(s, &mut bytes[..]).map_err(Error::BadHexInCache)?;
+    const_hex::decode_to_slice(s, &mut bytes[..]).map_err(Error::BadHexInCache)?;
     Ok(bytes)
 }
 

@@ -36,7 +36,7 @@ impl rand::CryptoRng for BadRng {}
 fn decode(body: &str) -> Box<[u8; CELL_BODY_LEN]> {
     let mut body = body.to_string();
     body.retain(|c| !c.is_whitespace());
-    let mut body = hex::decode(body).unwrap();
+    let mut body = const_hex::decode(body).unwrap();
     body.resize(CELL_BODY_LEN, 0xf0); // see BadRng
 
     let mut result = [0; CELL_BODY_LEN];

@@ -80,7 +80,7 @@ pub enum Error {
     BadUtf8InCache(#[source] std::str::Utf8Error),
     /// Invalid hexadecimal value in the cache.
     #[error("Invalid hexadecimal id in directory cache")]
-    BadHexInCache(#[source] hex::FromHexError),
+    BadHexInCache(#[source] const_hex::FromHexError),
     /// Invalid json value in the cache
     #[error("Invalid JSON in directory cache")]
     BadJsonInCache(#[source] Arc<serde_json::Error>),

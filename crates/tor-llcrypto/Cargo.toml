@@ -50,6 +50,7 @@ __is_experimental = []
 aes = { version = "0.8", features = ["zeroize"] }
 base64ct = "1.5.1"
 cipher = { version = "0.4.3", optional = true, features = ["zeroize"] }
+const-hex = "1.16.0"
 ctr = { version = "0.9", features = ["zeroize"] }
 curve25519-dalek = "4.1"
 der-parser = { version = "10", features = ["serialize"] }
@@ -58,7 +59,6 @@ derive_more = { version = "2.0.1", features = ["full"] }
 digest = "0.10.0"
 ed25519-dalek = { version = "2.2", features = ["batch", "hazmat"] }
 educe = "0.4.22"
-hex = "0.4"
 openssl = { version = "0.10.48", optional = true }
 rand = "0.9.1"
 rand_core = "0.9.3"

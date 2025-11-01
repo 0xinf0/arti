@@ -652,7 +652,8 @@ pub(in crate::http) mod test {
 
     fn init_test_db(conn: &mut Connection) {
         // Create a document and compressed versions of it.
-        let identity_sha256 = hex::encode_upper(sha2::Sha256::new().chain(IDENTITY).finalize());
+        let identity_sha256 =
+            const_hex::encode_upper(sha2::Sha256::new().chain(IDENTITY).finalize());
         assert_eq!(identity_sha256, IDENTITY_SHA256);
 
         let deflate = {
@@ -660,7 +661,8 @@ pub(in crate::http) mod test {
             encoder.write_all(IDENTITY.as_bytes()).unwrap();
             encoder.finish().unwrap()
         };
-        let deflate_sha256 = hex::encode_upper(sha2::Sha256::new().chain(&deflate).finalize());
+        let deflate_sha256 =
+            const_hex::encode_upper(sha2::Sha256::new().chain(&deflate).finalize());
         assert_eq!(deflate_sha256, DEFLATE_SHA256);
 
         let gzip = {
@@ -668,17 +670,17 @@ pub(in crate::http) mod test {
             encoder.write_all(IDENTITY.as_bytes()).unwrap();
             encoder.finish().unwrap()
         };
-        let gzip_sha256 = hex::encode_upper(sha2::Sha256::new().chain(&gzip).finalize());
+        let gzip_sha256 = const_hex::encode_upper(sha2::Sha256::new().chain(&gzip).finalize());
         assert_eq!(gzip_sha256, GZIP_SHA256);
 
         let xz_std = zstd::encode_all(IDENTITY.as_bytes(), 3).unwrap();
-        let xz_std_sha256 = hex::encode_upper(sha2::Sha256::new().chain(&xz_std).finalize());
+        let xz_std_sha256 = const_hex::encode_upper(sha2::Sha256::new().chain(&xz_std).finalize());
         assert_eq!(xz_std_sha256, XZ_STD_SHA256);
 
         let mut x_tor_lzma = Vec::new();
         lzma_rs::lzma_compress(&mut Cursor::new(IDENTITY), &mut x_tor_lzma).unwrap();
         let x_tor_lzma_sha256 =
-            hex::encode_upper(sha2::Sha256::new().chain(&x_tor_lzma).finalize());
+            const_hex::encode_upper(sha2::Sha256::new().chain(&x_tor_lzma).finalize());
         assert_eq!(x_tor_lzma_sha256, X_TOR_LZMA_SHA256);
 
         let tx = conn.transaction().unwrap();

@@ -622,7 +622,8 @@ mod test {
     #[async_test]
     async fn decomp_zlib() -> RequestResult<()> {
         let compressed =
-            hex::decode("789cf3cf4b5548cb2cce500829cf8730825253200ca79c52881c00e5970c88").unwrap();
+            const_hex::decode("789cf3cf4b5548cb2cce500829cf8730825253200ca79c52881c00e5970c88")
+                .unwrap();
 
         let limit = 10 << 20;
         let (s, r) = decomp_basic(Some("deflate"), &compressed, limit).await;
@@ -635,7 +636,7 @@ mod test {
     #[cfg(feature = "zstd")]
     #[async_test]
     async fn decomp_zstd() -> RequestResult<()> {
-        let compressed = hex::decode("28b52ffd24250d0100c84f6e6520666973682054776f526564426c756520666973680a0200600c0e2509478352cb").unwrap();
+        let compressed = const_hex::decode("28b52ffd24250d0100c84f6e6520666973682054776f526564426c756520666973680a0200600c0e2509478352cb").unwrap();
         let limit = 10 << 20;
         let (s, r) = decomp_basic(Some("x-zstd"), &compressed, limit).await;
         s?;
@@ -648,7 +649,7 @@ mod test {
     #[async_test]
     async fn decomp_xz2() -> RequestResult<()> {
         // Not so good at tiny files...
-        let compressed = hex::decode("fd377a585a000004e6d6b446020021011c00000010cf58cce00024001d5d00279b88a202ca8612cfb3c19c87c34248a570451e4851d3323d34ab8000000000000901af64854c91f600013925d6ec06651fb6f37d010000000004595a").unwrap();
+        let compressed = const_hex::decode("fd377a585a000004e6d6b446020021011c00000010cf58cce00024001d5d00279b88a202ca8612cfb3c19c87c34248a570451e4851d3323d34ab8000000000000901af64854c91f600013925d6ec06651fb6f37d010000000004595a").unwrap();
         let limit = 10 << 20;
         let (s, r) = decomp_basic(Some("x-tor-lzma"), &compressed, limit).await;
         s?;
@@ -659,7 +660,7 @@ mod test {
 
     #[async_test]
     async fn decomp_unknown() {
-        let compressed = hex::decode("28b52ffd24250d0100c84f6e6520666973682054776f526564426c756520666973680a0200600c0e2509478352cb").unwrap();
+        let compressed = const_hex::decode("28b52ffd24250d0100c84f6e6520666973682054776f526564426c756520666973680a0200600c0e2509478352cb").unwrap();
         let limit = 10 << 20;
         let (s, _r) = decomp_basic(Some("x-proprietary-rle"), &compressed, limit).await;
 
@@ -811,10 +812,11 @@ mod test {
             (*b"HTTP/1.0 200 OK\r\nContent-Encoding: deflate\r\n\r\n").into();
         // "One fish two fish" as above twice, but truncated the second time
         response_text.extend(
-            hex::decode("789cf3cf4b5548cb2cce500829cf8730825253200ca79c52881c00e5970c88").unwrap(),
+            const_hex::decode("789cf3cf4b5548cb2cce500829cf8730825253200ca79c52881c00e5970c88")
+                .unwrap(),
         );
         response_text.extend(
-            hex::decode("789cf3cf4b5548cb2cce500829cf8730825253200ca79c52881c00e5").unwrap(),
+            const_hex::decode("789cf3cf4b5548cb2cce500829cf8730825253200ca79c52881c00e5").unwrap(),
         );
         let (response, request) = run_download_test(req, &response_text);
         assert!(request.is_ok());

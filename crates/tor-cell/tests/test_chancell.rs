@@ -15,7 +15,7 @@ const FIXED_BODY_LEN: usize = 514;
 fn decode(body: &str, pad_body: bool) -> Vec<u8> {
     let mut body = body.to_string();
     body.retain(|c| !c.is_whitespace());
-    let mut body = hex::decode(body).unwrap();
+    let mut body = const_hex::decode(body).unwrap();
     if pad_body {
         body.resize(FIXED_BODY_LEN, 0);
     }

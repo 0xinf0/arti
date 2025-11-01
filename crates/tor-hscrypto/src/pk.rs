@@ -831,7 +831,7 @@ mod test {
         let hex = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
         let b32 = "25njqamcweflpvkl73j4szahhihoc4xt3ktcgjnpaingr5yhkenl5sid";
 
-        let hsid: [u8; 32] = hex::decode(hex).unwrap().try_into().unwrap();
+        let hsid: [u8; 32] = const_hex::decode(hex).unwrap().try_into().unwrap();
         let hsid = HsId::from(hsid);
         let onion = format!("{}.onion", b32);
 

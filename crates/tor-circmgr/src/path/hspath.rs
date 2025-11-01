@@ -471,7 +471,7 @@ mod test {
         construct_test_network(size, |_pos, nb| {
             // Everybody is in the same family with everyone else
             let family = (0..MAX_NET_SIZE)
-                .map(|i| hex::encode([i as u8; 20]))
+                .map(|i| const_hex::encode([i as u8; 20]))
                 .collect::<Vec<_>>()
                 .join(" ");
 
@@ -659,13 +659,14 @@ mod test {
             // so any circuit we might build is going to be incompatible with it
             if pos == 0 {
                 let family = (0..MAX_NET_SIZE)
-                    .map(|i| hex::encode([i as u8; 20]))
+                    .map(|i| const_hex::encode([i as u8; 20]))
                     .collect::<Vec<_>>()
                     .join(" ");
 
                 nb.md.family(family.parse().unwrap());
             } else {
-                nb.md.family(hex::encode([pos as u8; 20]).parse().unwrap());
+                nb.md
+                    .family(const_hex::encode([pos as u8; 20]).parse().unwrap());
             }
         });
         // We'll fail to select a guard, because the network doesn't have any relays compatible
@@ -714,7 +715,8 @@ mod test {
     #[test]
     fn hs_path_no_vanguards() {
         let netdir = construct_test_network(20, |pos, nb| {
-            nb.md.family(hex::encode([pos as u8; 20]).parse().unwrap());
+            nb.md
+                .family(const_hex::encode([pos as u8; 20]).parse().unwrap());
         });
         // We target one of the relays known to be the network.
         let target = test_target();
