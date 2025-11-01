@@ -15,8 +15,8 @@ use crate::stream::flow_ctrl::xon_xoff::reader::DrainRateRequest;
 use crate::stream::queue::StreamQueueSender;
 use crate::streammap::{self, EndSentStreamEnt, OpenStreamEnt, ShouldSendEnd, StreamEntMut};
 use crate::tunnel::TunnelScopedCircId;
-use crate::util::notify::NotifySender;
 use crate::{Error, Result};
+use tor_async_utils::notify::NotifySender;
 
 use futures::Stream;
 use futures::stream::FuturesUnordered;
