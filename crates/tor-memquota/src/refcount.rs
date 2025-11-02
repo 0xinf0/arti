@@ -96,7 +96,7 @@ impl<K: slotmap_careful::Key> PartialOrd for Ref<K> {
 }
 
 // Ideally we'd assert_not_impl on Ref but it has generics
-assert_not_impl_any!(DropBombCondition: Clone);
+tor_basic_utils::assert_not_impl_any!(DropBombCondition: Clone);
 
 /// Error: refcount overflowed
 #[derive(Debug, Clone, Error, Eq, PartialEq)]

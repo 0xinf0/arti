@@ -2,7 +2,6 @@
 //! for byte-oriented communication.
 
 use crate::{Error, Result};
-use static_assertions::assert_impl_all;
 use tor_cell::relaycell::msg::EndReason;
 use tor_cell::relaycell::{RelayCellFormat, RelayCmd};
 
@@ -142,7 +141,10 @@ pub struct DataStream {
     #[cfg(feature = "stream-ctrl")]
     ctrl: Arc<ClientDataStreamCtrl>,
 }
-assert_impl_all! { DataStream: Send, Sync }
+const _: fn() = || {
+    fn assert_impl_all<T: Send + Sync>() {}
+    assert_impl_all::<DataStream>();
+};
 
 /// An object used to control and monitor a data stream.
 ///

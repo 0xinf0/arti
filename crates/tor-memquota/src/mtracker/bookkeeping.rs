@@ -64,7 +64,7 @@ define_derive_deftly! {
         }
     }
 
-    assert_not_impl_any!($ttype: Clone, Into<Qty>, From<Qty>);
+    tor_basic_utils::assert_not_impl_any!($ttype: Clone, Into<Qty>, From<Qty>);
 
   ${if BOMB {
     #[cfg(test)]
