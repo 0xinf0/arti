@@ -51,6 +51,9 @@ pub struct NetworkStatus {
     /// `valid-after`
     pub valid_after: (NdaSystemTimeDeprecatedSyntax,),
 
+    /// `fresh-until`
+    pub fresh_until: (NdaSystemTimeDeprecatedSyntax,),
+
     /// `valid-until`
     pub valid_until: (NdaSystemTimeDeprecatedSyntax,),
 
