@@ -141,10 +141,7 @@ pub struct DataStream {
     #[cfg(feature = "stream-ctrl")]
     ctrl: Arc<ClientDataStreamCtrl>,
 }
-const _: fn() = || {
-    fn assert_impl_all<T: Send + Sync>() {}
-    assert_impl_all::<DataStream>();
-};
+tor_basic_utils::assert_impl_all! { DataStream: Send, Sync }
 
 /// An object used to control and monitor a data stream.
 ///

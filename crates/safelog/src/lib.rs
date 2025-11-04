@@ -489,10 +489,7 @@ mod test {
         let _x = Sensitive(A).clone();
         let _y = Sensitive(B);
 
-        const _: fn() = || {
-            fn assert_impl_all<T: ?Sized + Clone>() {}
-            assert_impl_all::<Sensitive<A>>();
-        };
+        tor_basic_utils::assert_impl_all!(Sensitive<A> : Clone);
         tor_basic_utils::assert_not_impl_any!(Sensitive<B> : Clone);
     }
 
