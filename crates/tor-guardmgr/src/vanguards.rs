@@ -26,7 +26,7 @@ use tor_netdir::{DirEvent, NetDir, NetDirProvider, Timeliness};
 use tor_persist::{DynStorageHandle, StateMgr};
 use tor_relay_selection::RelaySelector;
 use tor_rtcompat::Runtime;
-use tracing::{debug, info};
+use tracing::{Instrument, debug, info, instrument};
 
 use crate::{RetireCircuits, VanguardMode};
 
@@ -173,6 +173,7 @@ impl<R: Runtime> VanguardMgr<R> {
     /// These run until the `VanguardMgr` is dropped.
     //
     // This spawns [`VanguardMgr::maintain_vanguard_sets`].
+    #[instrument(level = "trace", skip_all)]
     pub fn launch_background_tasks(
         self: &Arc<Self>,
         netdir_provider: &Arc<dyn NetDirProvider>,
@@ -188,11 +189,14 @@ impl<R: Runtime> VanguardMgr<R> {
             .config_tx
             .subscribe();
         self.runtime
-            .spawn(Self::maintain_vanguard_sets(
-                Arc::downgrade(self),
-                Arc::downgrade(&netdir_provider),
-                config_rx,
-            ))
+            .spawn(
+                Self::maintain_vanguard_sets(
+                    Arc::downgrade(self),
+                    Arc::downgrade(&netdir_provider),
+                    config_rx,
+                )
+                .in_current_span(),
+            )
             .map_err(|e| VanguardMgrError::Spawn(Arc::new(e)))?;
 
         Ok(())

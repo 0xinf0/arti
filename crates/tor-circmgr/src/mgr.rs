@@ -49,7 +49,7 @@ use std::hash::Hash;
 use std::panic::AssertUnwindSafe;
 use std::sync::{self, Arc, Weak};
 use std::time::{Duration, Instant};
-use tracing::{debug, warn};
+use tracing::{Instrument, debug, instrument, trace, warn};
 use weak_table::PtrWeakHashSet;
 
 mod streams;
@@ -787,6 +787,7 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
     ///
     /// This is the primary entry point for AbstractTunnelMgr.
     #[allow(clippy::cognitive_complexity)] // TODO #2010: Refactor?
+    #[instrument(level = "trace", skip_all)]
     pub(crate) async fn get_or_launch(
         self: &Arc<Self>,
         usage: &TargetTunnelUsage,
@@ -898,6 +899,7 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
                 AbsRetryTime::At(t) => {
                     let remaining = timeout_at.saturating_duration_since(now);
                     let delay = t.saturating_duration_since(now);
+                    trace!(?delay, "Waiting to retry...");
                     self.runtime.sleep(std::cmp::min(delay, remaining)).await;
                 }
             }
@@ -936,6 +938,7 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
     /// If `restrict_circ` is true, we restrict the spec of any
     /// circ we decide to use to mark that it _is_ being used for
     /// `usage`.
+    #[instrument(level = "trace", skip_all)]
     fn prepare_action(
         &self,
         usage: &TargetTunnelUsage,
@@ -1006,7 +1009,8 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
 
     /// Execute an action returned by pick-action, and return the
     /// resulting tunnel or error.
-    #[allow(clippy::cognitive_complexity)] // TODO #2010: Refactor
+    #[allow(clippy::cognitive_complexity, clippy::type_complexity)] // TODO #2010: Refactor
+    #[instrument(level = "trace", skip_all)]
     async fn take_action(
         self: Arc<Self>,
         act: Action<B, R>,
@@ -1046,17 +1050,20 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
             Action::Open(c) => {
                 // There's already a perfectly good open tunnel; we can return
                 // it now.
+                trace!("Returning existing tunnel.");
                 return Ok((c, TunnelProvenance::Preexisting));
             }
             Action::Wait(f) => {
                 // There is one or more pending tunnel that we're waiting for.
                 // If any succeeds, we try to use it.  If they all fail, we
                 // fail.
+                trace!("Waiting for tunnel.");
                 (false, f)
             }
             Action::Build(plans) => {
                 // We're going to launch one or more tunnels in parallel.  We
                 // report success if any succeeds, and failure of they all fail.
+                trace!("Building new tunnel.");
                 let futures = FuturesUnordered::new();
                 for plan in plans {
                     let self_clone = Arc::clone(&self);
@@ -1216,6 +1223,7 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
     /// whether one already exists or is pending.
     ///
     /// Return a listener that will be informed when the tunnel is done.
+    #[instrument(level = "trace", skip_all)]
     pub(crate) fn launch_by_usage(
         self: &Arc<Self>,
         usage: &TargetTunnelUsage,
@@ -1235,6 +1243,7 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
     ///
     /// The `usage` argument is the usage from the original request that made
     /// us build this tunnel.
+    #[instrument(level = "trace", skip_all)]
     fn spawn_launch(
         self: Arc<Self>,
         usage: &TargetTunnelUsage,
@@ -1261,45 +1270,50 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
         plan.add_blocked_advance_reason(reason);
 
         runtime
-            .spawn(async move {
-                let self_clone = Arc::clone(&self);
-                let future = AssertUnwindSafe(self_clone.do_launch(plan, pending)).catch_unwind();
-                let (new_spec, reply) = match future.await {
-                    Ok(x) => x, // Success or regular failure
-                    Err(e) => {
-                        // Okay, this is a panic.  We have to tell the calling
-                        // thread about it, then exit this tunnel builder task.
-                        let _ = sender.send(Err(internal!("tunnel build task panicked").into()));
-                        std::panic::panic_any(e);
-                    }
-                };
-
-                // Tell anybody who was listening about it that this
-                // tunnel is now usable or failed.
-                //
-                // (We ignore any errors from `send`: That just means that nobody
-                // was waiting for this tunnel.)
-                let _ = sender.send(reply.clone());
-
-                if let Some(new_spec) = new_spec {
-                    // Wait briefly before we notify opportunistically.  This
-                    // delay will give the tunnels that were originally
-                    // specifically intended for a request a little more time
-                    // to finish, before we offer it this tunnel instead.
-                    let sl = runtime_copy.sleep(request_loyalty);
-                    runtime_copy.allow_one_advance(request_loyalty);
-                    sl.await;
-
-                    let pending = {
-                        let list = self.tunnels.lock().expect("poisoned lock");
-                        list.find_pending_requests(&new_spec)
+            .spawn(
+                async move {
+                    let self_clone = Arc::clone(&self);
+                    let future =
+                        AssertUnwindSafe(self_clone.do_launch(plan, pending)).catch_unwind();
+                    let (new_spec, reply) = match future.await {
+                        Ok(x) => x, // Success or regular failure
+                        Err(e) => {
+                            // Okay, this is a panic.  We have to tell the calling
+                            // thread about it, then exit this tunnel builder task.
+                            let _ =
+                                sender.send(Err(internal!("tunnel build task panicked").into()));
+                            std::panic::panic_any(e);
+                        }
                     };
-                    for pending_request in pending {
-                        let _ = pending_request.notify.clone().try_send(reply.clone());
+
+                    // Tell anybody who was listening about it that this
+                    // tunnel is now usable or failed.
+                    //
+                    // (We ignore any errors from `send`: That just means that nobody
+                    // was waiting for this tunnel.)
+                    let _ = sender.send(reply.clone());
+
+                    if let Some(new_spec) = new_spec {
+                        // Wait briefly before we notify opportunistically.  This
+                        // delay will give the tunnels that were originally
+                        // specifically intended for a request a little more time
+                        // to finish, before we offer it this tunnel instead.
+                        let sl = runtime_copy.sleep(request_loyalty);
+                        runtime_copy.allow_one_advance(request_loyalty);
+                        sl.await;
+
+                        let pending = {
+                            let list = self.tunnels.lock().expect("poisoned lock");
+                            list.find_pending_requests(&new_spec)
+                        };
+                        for pending_request in pending {
+                            let _ = pending_request.notify.clone().try_send(reply.clone());
+                        }
                     }
+                    runtime_copy.release_advance(format!("tunnel builder task {}", tid));
                 }
-                runtime_copy.release_advance(format!("tunnel builder task {}", tid));
-            })
+                .in_current_span(),
+            )
             .expect("Couldn't spawn tunnel-building task");
 
         wait_on_future
@@ -1307,6 +1321,7 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
 
     /// Run in the background to launch a tunnel. Return a 2-tuple of the new
     /// tunnel spec and the outcome that should be sent to the initiator.
+    #[instrument(level = "trace", skip_all)]
     async fn do_launch(
         self: Arc<Self>,
         plan: <B as AbstractTunnelBuilder<R>>::Plan,
@@ -1368,6 +1383,7 @@ impl<B: AbstractTunnelBuilder<R> + 'static, R: Runtime> AbstractTunnelMgr<B, R> 
     /// The new tunnel will participate in the guard and timeout apparatus as
     /// appropriate, no retry attempt will be made if the tunnel fails.
     #[cfg(feature = "hs-common")]
+    #[instrument(level = "trace", skip_all)]
     pub(crate) async fn launch_unmanaged(
         &self,
         usage: &TargetTunnelUsage,
