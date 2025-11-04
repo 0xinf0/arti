@@ -5074,6 +5074,7 @@ dependencies = [
  "serde",
  "serial_test",
  "thiserror 2.0.17",
+ "tor-basic-utils",
 ]
 
 [[package]]
@@ -6682,6 +6683,7 @@ dependencies = [
  "retry-error",
  "strum",
  "thiserror 2.0.17",
+ "tor-basic-utils",
  "tracing",
  "tracing-test",
  "void",
