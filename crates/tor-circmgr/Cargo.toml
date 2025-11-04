@@ -116,8 +116,8 @@ void = "1.0"
 weak-table = "0.3.0"
 
 [dev-dependencies]
+const-hex = "1.16.0"
 futures-await-test = "0.3.0"
-hex = "0.4"
 tor-guardmgr = { path = "../tor-guardmgr", version = "0.36.0", features = ["testing", "vanguards"] }
 tor-llcrypto = { path = "../tor-llcrypto", version = "0.36.0" }
 tor-netdir = { path = "../tor-netdir", version = "0.36.0", features = ["testing"] }

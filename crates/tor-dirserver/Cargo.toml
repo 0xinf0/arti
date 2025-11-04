@@ -34,8 +34,8 @@ tracing = "0.1.41"
 weak-table = "0.3.2"
 
 [dev-dependencies]
+const-hex = "1.16.0"
 flate2 = "1.1.2"
-hex = "0.4.3"
 http-body-util = "0.1.3"
 lazy_static = "1.5.0"
 lzma-rs = "0.3.0"

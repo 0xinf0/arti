@@ -146,8 +146,8 @@ zeroize = "1"
 criterion-cycles-per-byte = "0.7.0"
 
 [dev-dependencies]
+const-hex = "1.16.0"
 criterion = "0.7.0"
-hex = "0.4"
 hex-literal = "1.0"
 humantime = "2"
 itertools = "0.14.0"

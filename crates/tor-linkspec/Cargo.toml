@@ -34,10 +34,10 @@ __is_experimental = []
 base64ct = "1.5.1"
 by_address = "1"
 caret = { path = "../caret", version = "0.8.0" }
+const-hex = "1.16.0"
 derive-deftly = { version = "~1.3.0", features = ["full", "beta"] }
 derive_builder = { version = "0.11.2", package = "derive_builder_fork_arti" }
 derive_more = { version = "2.0.1", features = ["full"] }
-hex = "0.4"
 itertools = "0.14.0"
 safelog = { path = "../safelog", version = "0.7.0" }
 serde = { version = "1.0.103", features = ["derive"] }

@@ -197,7 +197,7 @@ impl Config {
 ///
 /// This is a separate function to make it clearer what the tests are testing.
 fn format_seed_bytes(seed: &Seed) -> String {
-    hex::encode(seed)
+    const_hex::encode(seed)
 }
 
 /// Try to see whether a literal seed can be decoded from a given string.  If
@@ -210,7 +210,7 @@ fn decode_seed_bytes(s: &str) -> Option<Seed> {
         // Do not accept the empty string.
         return None;
     }
-    let bytes = hex::decode(s).ok()?;
+    let bytes = const_hex::decode(s).ok()?;
     let mut seed = Seed::default();
     let n = std::cmp::min(seed.len(), bytes.len());
     seed[..n].copy_from_slice(&bytes[..n]);
@@ -262,7 +262,7 @@ mod test {
         }
         {
             let seed = *b"hello world. this is a longer st";
-            let mut s = hex::encode(seed);
+            let mut s = const_hex::encode(seed);
             assert_eq!(Ok(Config::Seeded(seed)), Config::from_str(&s));
             // we can make it longer, and it just gets truncated.
             s.push_str("aabbccddeeff");

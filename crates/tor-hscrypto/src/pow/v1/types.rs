@@ -83,7 +83,7 @@ impl Seed {
 
 impl std::fmt::Display for Seed {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "{}", hex::encode(self.0))
+        write!(f, "{}", const_hex::encode(self.0))
     }
 }
 
@@ -91,7 +91,7 @@ impl std::fmt::Display for Seed {
 #[non_exhaustive]
 pub enum ParseSeedError {
     /// The string was not a valid hex string.
-    InvalidHex(hex::FromHexError),
+    InvalidHex(const_hex::FromHexError),
     /// The string was not the correct length for a [`Seed`].
     InvalidLength,
 }
@@ -100,7 +100,7 @@ impl std::str::FromStr for Seed {
     type Err = ParseSeedError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let bytes = hex::decode(s).map_err(ParseSeedError::InvalidHex)?;
+        let bytes = const_hex::decode(s).map_err(ParseSeedError::InvalidHex)?;
         Ok(Seed(
             bytes
                 .try_into()

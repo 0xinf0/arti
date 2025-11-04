@@ -280,7 +280,7 @@ impl std::str::FromStr for RelayId {
             RelayId::from_type_and_bytes(alg, bytes)
         } else if s.len() == RSA_ID_LEN * 2 || s.starts_with('$') {
             let s = s.trim_start_matches('$');
-            let bytes = hex::decode(s).map_err(|_| RelayIdError::BadHex)?;
+            let bytes = const_hex::decode(s).map_err(|_| RelayIdError::BadHex)?;
             RelayId::from_type_and_bytes(RelayIdType::Rsa, &bytes)
         } else {
             let mut v = [0_u8; ED25519_ID_LEN];

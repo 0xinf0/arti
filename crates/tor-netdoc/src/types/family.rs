@@ -170,15 +170,15 @@ mod test {
         let f = "nickname1 nickname2 $ffffffffffffffffffffffffffffffffffffffff=foo eeeeeeeeeeeeeeeeeeeEEEeeeeeeeeeeeeeeeeee ddddddddddddddddddddddddddddddddd  $cccccccccccccccccccccccccccccccccccccccc~blarg ".parse::<RelayFamily>()?;
         let v = vec![
             RsaIdentity::from_bytes(
-                &hex::decode("ffffffffffffffffffffffffffffffffffffffff").unwrap()[..],
+                &const_hex::decode("ffffffffffffffffffffffffffffffffffffffff").unwrap()[..],
             )
             .unwrap(),
             RsaIdentity::from_bytes(
-                &hex::decode("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee").unwrap()[..],
+                &const_hex::decode("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee").unwrap()[..],
             )
             .unwrap(),
             RsaIdentity::from_bytes(
-                &hex::decode("cccccccccccccccccccccccccccccccccccccccc").unwrap()[..],
+                &const_hex::decode("cccccccccccccccccccccccccccccccccccccccc").unwrap()[..],
             )
             .unwrap(),
         ];
@@ -192,11 +192,11 @@ mod test {
             "ffffffffffffffffffffffffffffffffffffffff eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
                 .parse::<RelayFamily>()?;
         let in_family = RsaIdentity::from_bytes(
-            &hex::decode("ffffffffffffffffffffffffffffffffffffffff").unwrap()[..],
+            &const_hex::decode("ffffffffffffffffffffffffffffffffffffffff").unwrap()[..],
         )
         .unwrap();
         let not_in_family = RsaIdentity::from_bytes(
-            &hex::decode("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap()[..],
+            &const_hex::decode("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap()[..],
         )
         .unwrap();
         assert!(family.contains(&in_family), "Relay not found in family");

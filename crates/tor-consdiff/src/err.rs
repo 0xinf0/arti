@@ -25,8 +25,8 @@ impl From<ParseIntError> for Error {
         Error::BadDiff("can't parse line number")
     }
 }
-impl From<hex::FromHexError> for Error {
-    fn from(_e: hex::FromHexError) -> Error {
+impl From<const_hex::FromHexError> for Error {
+    fn from(_e: const_hex::FromHexError) -> Error {
         Error::BadDiff("invalid hexadecimal in 'hash' line")
     }
 }

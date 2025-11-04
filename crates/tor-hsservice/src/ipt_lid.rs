@@ -34,7 +34,8 @@ impl FromStr for IptLocalId {
     type Err = InvalidIptLocalId;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let mut b = [0; 32];
-        hex::decode_to_slice(s, &mut b).map_err(|_: hex::FromHexError| InvalidIptLocalId {})?;
+        const_hex::decode_to_slice(s, &mut b)
+            .map_err(|_: const_hex::FromHexError| InvalidIptLocalId {})?;
         Ok(IptLocalId(b))
     }
 }

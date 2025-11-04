@@ -296,7 +296,7 @@ mod test {
             let replica = 1;
             let got = service_hsdir_index(&kp_hs_blind_id, replica, &params);
             assert_eq!(
-                hex::encode(got.as_ref()),
+                const_hex::encode(got.as_ref()),
                 "37e5cbbd56a22823714f18f1623ece5983a0d64c78495a8cfab854245e5f9a8a",
             );
         }
@@ -306,7 +306,7 @@ mod test {
             let kp_relayid_ed = [0x42; 32].into();
             let got = relay_hsdir_index(&kp_relayid_ed, &params);
             assert_eq!(
-                hex::encode(got.as_ref()),
+                const_hex::encode(got.as_ref()),
                 "db475361014a09965e7e5e4d4a25b8f8d4b8f16cb1d8a7e95eed50249cc1a2d5",
             );
         }

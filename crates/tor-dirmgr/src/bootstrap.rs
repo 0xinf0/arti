@@ -858,7 +858,7 @@ mod test {
             changed: &mut bool,
         ) -> Result<()> {
             for token in text.split_ascii_whitespace() {
-                if let Ok(v) = hex::decode(token) {
+                if let Ok(v) = const_hex::decode(token) {
                     if let Ok(id) = v.try_into() {
                         if self.got_items.get(&id) == Some(&false) {
                             self.got_items.insert(id, true);

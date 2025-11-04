@@ -991,7 +991,7 @@ mod test {
         );
 
         assert_eq!(
-            hex::encode(rd.ntor_onion_key().to_bytes()),
+            const_hex::encode(rd.ntor_onion_key().to_bytes()),
             "329b3b52991613392e35d1a821dd6753e1210458ecc3337f7b7d39bfcf5da273"
         );
         assert_eq!(

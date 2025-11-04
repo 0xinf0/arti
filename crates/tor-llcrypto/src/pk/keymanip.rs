@@ -447,11 +447,11 @@ mod tests {
         ];
 
         for i in 0..pubkeys.len() {
-            let sk: [u8; 32] = hex::decode(seckeys[i]).unwrap().try_into().unwrap();
+            let sk: [u8; 32] = const_hex::decode(seckeys[i]).unwrap().try_into().unwrap();
             let esk: ExpandedSecretKey = ExpandedSecretKey::from(&sk);
             let kp = Keypair((&sk).into());
 
-            let esk_bytes_from_c_tor = hex::decode(expanded_seckeys[i]).unwrap();
+            let esk_bytes_from_c_tor = const_hex::decode(expanded_seckeys[i]).unwrap();
             // Because of the differences in how we calculate the scalar, we
             // don't get the same _representation_ of the scalar as we did with
             // the C tor implementation.
@@ -461,8 +461,8 @@ mod tests {
                 Scalar::from_bytes_mod_order(esk_bytes_from_c_tor[0..32].try_into().unwrap());
             assert_eq!(c_scalar, esk.scalar);
             assert_eq!(
-                hex::encode(esk.hash_prefix),
-                hex::encode(&esk_bytes_from_c_tor[32..])
+                const_hex::encode(esk.hash_prefix),
+                const_hex::encode(&esk_bytes_from_c_tor[32..])
             );
 
             let public = PublicKey((&esk).into());
@@ -471,16 +471,19 @@ mod tests {
                 public,
             };
 
-            let pk =
-                PublicKey::from_bytes(&hex::decode(pubkeys[i]).unwrap()[..].try_into().unwrap())
-                    .unwrap();
+            let pk = PublicKey::from_bytes(
+                &const_hex::decode(pubkeys[i]).unwrap()[..]
+                    .try_into()
+                    .unwrap(),
+            )
+            .unwrap();
             assert_eq!(pk, PublicKey((&kp.0).into()));
 
-            let param = hex::decode(params[i]).unwrap().try_into().unwrap();
+            let param = const_hex::decode(params[i]).unwrap().try_into().unwrap();
             // Blind the secret key, and make sure that the result is expected.
             let blinded_kp = blind_keypair(&kp_in, param).unwrap();
             assert_eq!(
-                hex::encode(blinded_kp.to_secret_key_bytes()),
+                const_hex::encode(blinded_kp.to_secret_key_bytes()),
                 blinded_seckeys[i]
             );
 
@@ -500,7 +503,7 @@ mod tests {
             let blinded_pk = blind_pubkey(&pk, param).unwrap();
 
             // Make sure blinded pk is as expected.
-            assert_eq!(hex::encode(blinded_pk.to_bytes()), blinded_pubkeys[i]);
+            assert_eq!(const_hex::encode(blinded_pk.to_bytes()), blinded_pubkeys[i]);
 
             // Make sure that signature made with blinded sk is validated by
             // blinded pk.

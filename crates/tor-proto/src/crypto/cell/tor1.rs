@@ -376,7 +376,7 @@ mod test {
             let _ = cc_out.encrypt(cmd, &mut cell, 2.into());
 
             if cellno == data[j].0 {
-                let expected = hex::decode(data[j].1).unwrap();
+                let expected = const_hex::decode(data[j].1).unwrap();
                 assert_eq!(cell.as_ref(), &expected[..]);
                 j += 1;
             }

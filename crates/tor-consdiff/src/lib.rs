@@ -129,8 +129,8 @@ where
     if elts.len() != 3 {
         return Err(Error::BadDiff("invalid 'hash' line"));
     }
-    let d1 = hex::decode(elts[1])?;
-    let d2 = hex::decode(elts[2])?;
+    let d1 = const_hex::decode(elts[1])?;
+    let d2 = const_hex::decode(elts[2])?;
     match (d1.try_into(), d2.try_into()) {
         (Ok(a), Ok(b)) => Ok((a, b)),
         _ => Err(Error::BadDiff("wrong digest lengths on 'hash' line")),
@@ -830,11 +830,11 @@ hash B03DA3ACA1D3C1D083E3FF97873002416EBD81A058B406D5C5946EAB53A79663 F6789F35B6
 
         assert_eq!(
             &a[..],
-            hex::decode("B03DA3ACA1D3C1D083E3FF97873002416EBD81A058B406D5C5946EAB53A79663")?
+            const_hex::decode("B03DA3ACA1D3C1D083E3FF97873002416EBD81A058B406D5C5946EAB53A79663")?
         );
         assert_eq!(
             &b[..],
-            hex::decode("F6789F35B6B3BA58BB23D29E53A8ED6CBB995543DBE075DD5671481C4BA677FB")?
+            const_hex::decode("F6789F35B6B3BA58BB23D29E53A8ED6CBB995543DBE075DD5671481C4BA677FB")?
         );
 
         assert!(header_from("network-status-diff-version 2\n").is_err());

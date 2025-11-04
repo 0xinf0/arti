@@ -705,7 +705,7 @@ mod test {
 
     /// Decode s as a N-byte hex string, or panic.
     fn unhex<const N: usize>(s: &str) -> [u8; N] {
-        hex::decode(s).unwrap().try_into().unwrap()
+        const_hex::decode(s).unwrap().try_into().unwrap()
     }
 
     #[test]
@@ -736,7 +736,7 @@ mod test {
             let keys: [u8; 32] = unhex(keys);
             assert!([0, 1].contains(offset));
             let tweak: [u8; 16] = unhex(tweak);
-            let expect_output = hex::decode(expect_output).unwrap();
+            let expect_output = const_hex::decode(expect_output).unwrap();
             let prf: prf::Prf<Aes128> = prf::Prf::initialize(&keys).unwrap();
             if *offset == 0 {
                 assert_eq!(expect_output.len(), CGO_PAYLOAD_LEN);
