@@ -632,10 +632,7 @@ macro_rules! assert_val_impl_trait {
 /// This can be used to ensure types do not implement auto traits such as
 /// [`Send`] and [`Sync`], as well as traits with [blanket `impl`s][blanket].
 ///
-/// This macro causes a compilation failure if any of the provided individual
-/// traits are implemented for the type. If you want to check that a combination
-/// of traits is not implemented you should invoke [`assert_not_impl_all!`]
-/// instead. For single traits both macros behave the same.
+/// Source: https://github.com/nvzqz/static-assertions/blob/v1.1.0/src/assert_impl.rs#L289-L356
 #[macro_export]
 macro_rules! assert_not_impl_any {
     ($x:ty: $($t:path),+ $(,)?) => {
@@ -669,6 +666,8 @@ macro_rules! assert_not_impl_any {
 // ----------------------------------------------------------------------
 
 /// Asserts that the type implements _all_ of the given traits.
+///
+/// Source: https://github.com/nvzqz/static-assertions/blob/v1.1.0/src/assert_impl.rs#L112-L121
 #[macro_export]
 macro_rules! assert_impl_all {
     ($type:ty: $($trait:path),+ $(,)?) => {
