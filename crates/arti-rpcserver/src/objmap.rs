@@ -32,7 +32,7 @@ fn raw_addr_of_weak<T: ?Sized>(arc: &std::sync::Weak<T>) -> RawAddr {
 slotmap_careful::new_key_type! {
     pub(crate) struct StrongIdx;
     // TODO: Eventually, remove this if it stays unused long-term.
-    pub(crate) struct WeakIdx;
+    //pub(crate) struct WeakIdx;
 
 }
 
@@ -114,10 +114,6 @@ struct TaggedAddr {
 /// A generational index for [`ObjMap`].
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub(crate) enum GenIdx {
-    /// An index into the arena of weak references.
-    //
-    // TODO: Eventually, remove this if we don't build weak references.
-    Weak(WeakIdx),
     /// An index into the arena of strong references
     Strong(StrongIdx),
 }
@@ -160,13 +156,12 @@ impl GenIdx {
     pub(crate) fn to_bytes<R: rand::RngCore>(self, rng: &mut R) -> [u8; Self::BYTE_LEN] {
         use rand::Rng;
         use tor_bytes::Writer;
-        let (weak_bit, ffi_idx) = match self {
-            GenIdx::Weak(idx) => (1, idx.data().as_ffi()),
-            GenIdx::Strong(idx) => (0, idx.data().as_ffi()),
+        let ffi_idx = match self {
+            GenIdx::Strong(idx) => idx.data().as_ffi(),
         };
         let x = rng.random::<u64>() << 1;
         let mut bytes = Vec::with_capacity(Self::BYTE_LEN);
-        bytes.write_u64(x | weak_bit);
+        bytes.write_u64(x);
         bytes.write_u64(ffi_idx.wrapping_add(x));
 
         bytes.try_into().expect("Length was wrong!")
@@ -186,18 +181,13 @@ impl GenIdx {
         use tor_bytes::Reader;
         let mut r = Reader::from_slice(bytes);
         let x = r.take_u64().ok()?;
-        let is_weak = (x & 1) == 1;
         let x = x & !1;
         let ffi_idx = r.take_u64().ok()?;
         r.should_be_exhausted().ok()?;
 
         let ffi_idx = ffi_idx.wrapping_sub(x);
 
-        if is_weak {
-            Some(GenIdx::Weak(WeakIdx::from(KeyData::from_ffi(ffi_idx))))
-        } else {
-            Some(GenIdx::Strong(StrongIdx::from(KeyData::from_ffi(ffi_idx))))
-        }
+        Some(GenIdx::Strong(StrongIdx::from(KeyData::from_ffi(ffi_idx))))
     }
 }
 
@@ -215,13 +205,6 @@ impl ObjMap {
     /// Return the entry from this ObjMap for `idx`.
     pub(crate) fn lookup(&self, idx: GenIdx) -> Option<Arc<dyn rpc::Object>> {
         match idx {
-            #[cfg(feature = "weakref")]
-            GenIdx::Weak(idx) => self
-                .weak_arena
-                .get(idx)
-                .and_then(weakrefs::WeakArenaEntry::strong),
-            #[cfg(not(feature = "weakref"))]
-            GenIdx::Weak(_) => None,
             GenIdx::Strong(idx) => self.strong_arena.get(idx).cloned(),
         }
     }
@@ -229,18 +212,6 @@ impl ObjMap {
     /// Remove and return the entry at `idx`, if any.
     pub(crate) fn remove(&mut self, idx: GenIdx) -> Option<Arc<dyn rpc::Object>> {
         match idx {
-            #[cfg(feature = "weakref")]
-            GenIdx::Weak(idx) => {
-                if let Some(entry) = self.weak_arena.remove(idx) {
-                    let old_idx = self.reverse_map.remove(&entry.tagged_addr());
-                    debug_assert_eq!(old_idx, Some(idx));
-                    entry.obj.upgrade()
-                } else {
-                    None
-                }
-            }
-            #[cfg(not(feature = "weakref"))]
-            GenIdx::Weak(_) => None,
             GenIdx::Strong(idx) => self.strong_arena.remove(idx),
         }
     }
@@ -588,11 +559,7 @@ mod test {
             let a: u64 = a.into();
             let b: u64 = b.into();
             let data = KeyData::from_ffi((a << 33) | (1_u64 << 32) | b);
-            let idx = if rng.random_bool(0.5) {
-                GenIdx::Strong(StrongIdx::from(data))
-            } else {
-                GenIdx::Weak(WeakIdx::from(data))
-            };
+            let idx = GenIdx::Strong(StrongIdx::from(data));
             let s1 = idx.encode_with_rng(rng);
             let s2 = idx.encode_with_rng(rng);
             assert_ne!(s1, s2);
