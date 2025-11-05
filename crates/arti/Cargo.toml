@@ -141,7 +141,7 @@ experimental = [
 ]
 metrics = ["dep:metrics-exporter-prometheus", "tor-hsservice?/metrics", "tor-hsrproxy?/metrics", "__is_experimental"]
 http-connect = ["__is_experimental", "base64ct", "http", "hyper"]
-hsc = ["onion-service-client", "experimental-api", "keymgr", "__is_experimental"]
+hsc = ["onion-service-client", "experimental-api", "__is_experimental"]
 tokio-console = ["dep:console-subscriber", "__is_experimental"]
 __is_experimental = []
 
