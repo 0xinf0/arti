@@ -47,7 +47,6 @@ pub(crate) use {
     pin_project::pin_project,
     serde::{Deserialize, Serialize},
     slotmap_careful::SlotMap,
-    static_assertions::assert_not_impl_any,
     thiserror::Error,
     tracing::{debug, error, info},
     void::{ResultVoidExt as _, Void},

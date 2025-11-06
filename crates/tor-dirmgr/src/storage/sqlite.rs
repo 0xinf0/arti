@@ -658,7 +658,7 @@ impl Store for SqliteStore {
         // when a transaction might exist,
         // and we can't call multiple SqliteStore functions at once: it isn't sync.
         // Here we enforce that:
-        static_assertions::assert_not_impl_any!(SqliteStore: Sync);
+        tor_basic_utils::assert_not_impl_any!(SqliteStore: Sync);
 
         // If we decide that this is unacceptable,
         // then since sqlite doesn't really support concurrent use of a connection,

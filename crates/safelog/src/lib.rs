@@ -478,7 +478,6 @@ mod test {
 
     use super::*;
     use serial_test::serial;
-    use static_assertions::{assert_impl_all, assert_not_impl_any};
 
     #[test]
     fn clone_bound() {
@@ -490,8 +489,8 @@ mod test {
         let _x = Sensitive(A).clone();
         let _y = Sensitive(B);
 
-        assert_impl_all!(Sensitive<A> : Clone);
-        assert_not_impl_any!(Sensitive<B> : Clone);
+        tor_basic_utils::assert_impl_all!(Sensitive<A> : Clone);
+        tor_basic_utils::assert_not_impl_any!(Sensitive<B> : Clone);
     }
 
     #[test]
