@@ -25,7 +25,7 @@ fn cli_tests() {
             }
             t.case("tests/testcases/hss/*.md");
         } else {
-            // This is not yet implemented, see #1487
+            // This is not yet implemented, see
             t.skip("tests/testcases/hss-feature-missing/*.toml");
             t.skip("tests/testcases/hss-feature-missing/*.md");
         }
@@ -33,8 +33,11 @@ fn cli_tests() {
 
     cfg_if::cfg_if! {
         if #[cfg(feature = "hsc")] {
-            t.case("tests/testcases/hsc/*.toml");
+            // We have to define non-`get-key-error` errors one-by-one, since we can't exclude it.
+            ["help", "key_help"].iter().for_each(|case| { t.case(format!("tests/testcases/hsc/{}.toml", case)); });
             t.case("tests/testcases/hsc/*.md");
+            #[cfg(feature = "keymgr")]
+            t.case("tests/testcases/hsc/get-key-error.toml");
         } else {
             // This is not yet implemented, see #1487
             t.skip("tests/testcases/hsc-feature-missing/*.toml");

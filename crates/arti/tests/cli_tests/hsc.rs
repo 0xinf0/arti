@@ -22,6 +22,7 @@ enum ArtiHscCmd {
 }
 
 /// Build an `arti hsc` command, setting the state directory to `state_dir`.
+#[cfg(feature = "keymgr")]
 fn build_hsc_cmd(sub_cmd: ArtiHscCmd, state_dir: &Path) -> Command {
     let opts = format!(r#"storage.state_dir="{}""#, state_dir.to_str().unwrap());
     let mut cmd = cargo_bin_cmd!("arti");
@@ -50,6 +51,7 @@ fn build_hsc_cmd(sub_cmd: ArtiHscCmd, state_dir: &Path) -> Command {
     cmd
 }
 
+#[cfg(feature = "keymgr")]
 #[test]
 fn gen_key() {
     let state_dir = tempfile::TempDir::new().unwrap();
@@ -80,6 +82,7 @@ fn gen_key() {
     );
 }
 
+#[cfg(feature = "keymgr")]
 #[test]
 fn generate_then_rotate() {
     let state_dir = tempfile::TempDir::new().unwrap();
@@ -117,6 +120,7 @@ fn generate_then_rotate() {
     );
 }
 
+#[cfg(feature = "keymgr")]
 #[test]
 fn generate_then_remove() {
     let state_dir = tempfile::TempDir::new().unwrap();

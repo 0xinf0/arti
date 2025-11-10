@@ -177,6 +177,7 @@ fn run_key(subcommand: KeySubcommand, client: &InertTorClient) -> Result<()> {
     }
 }
 
+#[cfg(feature = "keymgr")]
 /// Run the `hsc prepare-stealth-mode-key` subcommand.
 fn prepare_service_discovery_key(args: &GetKeyArgs, client: &InertTorClient) -> Result<()> {
     let addr = get_onion_address(&args.common)?;
@@ -201,6 +202,15 @@ fn prepare_service_discovery_key(args: &GetKeyArgs, client: &InertTorClient) -> 
     };
 
     display_service_discovery_key(&args.keygen, &key)
+}
+
+#[cfg(not(feature = "keymgr"))]
+/// Fallback for the `hsc prepare-stealth-mode-key` subcommand when `keymgr`
+/// isn't built.
+fn prepare_service_discovery_key(_: &GetKeyArgs, _: &InertTorClient) -> Result<()> {
+    Err(anyhow!(
+        "The `keymgr` crate wasn't built, so the `hsc prepare-stealth-mode-key` command isn't enabled."
+    ))
 }
 
 /// Display the public part of a service discovery key.
@@ -246,6 +256,7 @@ fn write_public_key(mut f: impl io::Write, key: &HsClientDescEncKey) -> io::Resu
     Ok(())
 }
 
+#[cfg(feature = "keymgr")]
 /// Run the `hsc rotate-key` subcommand.
 fn rotate_service_discovery_key(args: &RotateKeyArgs, client: &InertTorClient) -> Result<()> {
     let addr = get_onion_address(&args.common)?;
@@ -262,7 +273,16 @@ fn rotate_service_discovery_key(args: &RotateKeyArgs, client: &InertTorClient) -
     display_service_discovery_key(&args.keygen, &key)
 }
 
+#[cfg(not(feature = "keymgr"))]
+/// Fallback for the `hsc rotate-key` subcommand when `keymgr` isn't built.
+fn rotate_service_discovery_key(_: &RotateKeyArgs, _: &InertTorClient) -> Result<()> {
+    Err(anyhow!(
+        "The `keymgr` crate wasn't built, so the `hsc rotate-key` command isn't enabled."
+    ))
+}
+
 /// Run the `hsc remove-key` subcommand.
+#[cfg(feature = "keymgr")]
 fn remove_service_discovery_key(args: &RemoveKeyArgs, client: &InertTorClient) -> Result<()> {
     let addr = get_onion_address(&args.common)?;
     let msg = format!(
@@ -276,6 +296,14 @@ fn remove_service_discovery_key(args: &RemoveKeyArgs, client: &InertTorClient) -
     let _key = client.remove_service_discovery_key(KeystoreSelector::default(), addr)?;
 
     Ok(())
+}
+
+/// Run the `hsc remove-key` subcommand.
+#[cfg(not(feature = "keymgr"))]
+fn remove_service_discovery_key(_: &RemoveKeyArgs, _: &InertTorClient) -> Result<()> {
+    Err(anyhow!(
+        "The `keymgr` crate wasn't built, so the `hsc remove-key` command isn't enabled."
+    ))
 }
 
 /// Prompt the user for an onion address.
