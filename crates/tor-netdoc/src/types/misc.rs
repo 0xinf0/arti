@@ -375,11 +375,15 @@ mod ignored_impl {
 /// ### Example
 ///
 /// ```
+/// # {
+/// #![cfg(feature = "retain-unknown")]
+///
 /// use tor_netdoc::types::Unknown;
 ///
 /// let mut unk: Unknown<Vec<String>> = Unknown::new_retained_default();
 /// unk.with_mut_unknown(|u| u.push("something-we-found".into()));
 /// assert_eq!(unk.into_retained().unwrap(), ["something-we-found"]);
+/// # }
 /// ```
 ///
 /// ### Equality comparison, semantics
