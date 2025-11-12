@@ -6,24 +6,27 @@
 <!-- Start with a concise description of the problem you're trying to solve. Don't talk about possible solutions yet. -->
 ```
 
-Right now, there is a big incongruence in `std::time::SystemTime` compared to
-its sister types, namely the lack of limit constants such as `SystemTime::MIN`
-and `SystemTime::MAX`, which happen to be present in most other types the Rust
-standard library offers.
+Right now, there is an incongruence in `std::time::SystemTime` compared to its
+sister types, namely the lack of limit constants such as `SystemTime::MIN` and
+`SystemTime::MAX`, which are provided for most other types the Rust standard
+library offers.
 
-More absurdly, `SystemTime` does however offer methods implying an (internal)
-existence of these types, namely `SystemTime::checked_add` and
+Even more anomalously, `SystemTime` does offer methods implying an (internal)
+existence of minimum and maximum values, namely `SystemTime::checked_add` and
 `SystemTime::checked_sub`.  Those methods make it immediately evident, that
 these types have limits, which are not exposed however.
 
 In order for a better consistency with the remaining standard library, this ACP
-proposes the inclusion, or better say public exposure, of these limits.
+proposes the provision, or rather the public exposure, of these limits.
 
 ## Motivating examples or use cases
 
 ```
 <!-- Next add any motivating examples. Examples should ideally be real world examples, or minimized versions of the real world example in scenarios where the motivating code is not open source. Don't propose changes you think might *hypothetically* be useful; real use cases help make sure we have the right design. -->
 ```
+
+As seen below (in `Links and related work`) this feature has been requested
+several times.  Below are some examples.
 
 #### Minimal example
 
@@ -32,20 +35,16 @@ use std::time::{Duration, SystemTime};
 
 fn main() {
     // Query document from database and tolerate a clock skew of 3 minutes.
-    //
-    // Oh no! 😥
-    // Unfortunately, we have to use `now` and just ignore a clock skew in the
-    // case this is not representable, because the standard library offers no
-    // way to obtain the lower and upper bound of `SystemTime`, which we could
-    // use instead and would serve as a better way to handle clock skews instead
-    // of not handling them at all or panic'ing using unwrap.
-    let now = SystemTime::now();
-    let lower = now.checked_sub(Duration::from_secs(180)).unwrap_or(now);
-    let upper = now.checked_add(Duration::from_secs(180)).unwrap_or(now);
+    let configured_expiry = Duration::from_secs(60 * 3);
+    let expiry_threshold =
+        SystemTime::now()
+            .checked_sub(configured_expiry)
+            .unwrap_or(SystemTime::MIN);
+    expire_all_things_earlier_than(expiry_threshold);
 }
 ```
 
-#### Practical example
+#### Full practical example
 
 In [arti](https://arti.torproject.org), the official Tor re-implementation in
 Rust, we are storing various network documents in an SQLite database with
@@ -86,7 +85,78 @@ Could this be written using existing APIs? If so, roughly what would that look l
 -->
 ```
 
-#### A correct algorithm
+As far as Rust `std` is conncerned, there are no sensible alternatives.
+Providing `MIN` and `MAX` constants is how this is done for every other type.
+
+### Workarounds
+
+For Rust users, there are a number of unsatisfactory workarounds available.
+
+#### Define, downstream, min/max values for every platform supported by the application
+
+A Rust user can define their own constant for the hypothetical `SystemTime::MAX`
+and `SystemTime::MIN` and use `#[cfg]` directives, thereby doing something that
+should be the responsibility of the standard library.
+
+#### Define an ad-hoc value to use as the limit for time calculations
+
+The famous `chrono` crate uses an
+[arbitrary value](https://docs.rs/chrono/0.4.42/chrono/struct.NaiveDate.html#associatedconstant.MAX)
+hoping it will be representable on every operating system, despite it being
+potentially possible to have room for even higher values.
+
+So this is not the real. physical maximum.  Rather, it's a desperate approach to
+find a practical solution without changes to Rust and without having to worry
+too much about operating system specifics.
+
+#### Wrapping `SystemTime` in something that separately represents underflow/overflow
+
+`.checked_add()` already returns `Option`.  So one could use that `Option`
+directly.  But its `Ord` impl is wrong.  For correctness, one would need:
+
+```rust
+enum SystemTimeThatMaybeOverflowed {
+    Underflow,
+    Normal(SystemTime),
+    Overflow,
+}
+```
+
+This is not an attractive workaround.  Such a type would be clumsy to work with
+(and is a word larger than SystemTime.)
+
+#### Using `Duration`
+
+`std::time::Duration` already has a `Duration::ZERO` and `Duration::MAX` serving
+as proper lower and upper limits, including a `Duration::saturating_add()` and
+`Duration::saturating_sub()`.  If an end-user were to use `Duration` as a
+replacement for `SystemTime`, these problems could be solved.
+
+This is semantically incorrect.  `Duration` was made to represent, well, a
+duration, a relative delta between two points in time.  `SystemTime`. on the
+other hand, was made to represent the time of the operating system, which comes
+with its own features and attributes.
+
+Of course, one could abuse `Duration` as a `SystemTime`, by using the epoch as
+the lower part of the delta, but this feels just wrong.
+
+Also, this is non-trivial if one is to represent times before the epoch and
+there may be additional burdens that arise, such as when having to convert
+this type into a `SystemTime`, due to libraries demanding it, which cannot be
+done nicely with the current API.
+
+### Not using `SystemTime` and defining one's own type
+
+Rust programs targeting a known platform could, instead of using `SystemTime`,
+define their own time type, with a more complete API.
+
+For example, some programmers choose to
+[define a type based simply on Unix `time_t`](https://salsa.debian.org/dgit-team/tag2upload-service-manager/-/blob/e69508989ed6aeb2b766c5212d6db047a18ee6b0/src/types.rs#L11)
+
+(Even then, conversions to `SystemTime` are sometimes necessary, so this is not
+a complete solution.)
+
+#### Inferring the minimum and maximum values from `.checked_*` at runtime(!)
 
 ```rust
 pub static MAX_SYSTEM_TIME: LazyLock<SystemTime> =
@@ -137,41 +207,6 @@ with various downsides:
 * Pointless waste of runtime and CPU cycles for a constant that is known anyways.
 * Differing performance based on the value of `INITIAL_STEP`.
 * Additional burden for developers only to obtain something internally known anyways.
-
-#### Using `Duration`
-
-`std::time::Duration` already has a `Duration::ZERO` and `Duration::MAX` serving
-as proper lower and upper limits, including a `Duration::saturating_add()` and
-`Duration::saturating_sub()`.  If one were to use `Duration` as a replacement
-for `SystemTime`, these problems could be solved.
-
-Personally, I am against this, because it is semantically incorrect.  `Duration`
-was made to represent, well, a duration, a relative delta between two points in
-time.  `SystemTime` on the other hand, was made to represent the time of the
-operating system, which comes with its own features and attributes.
-
-Of course, one could abuse `Duration` as a `SystemTime`, by using the epoch as
-the lower part of the delta, but this feels just wrong.
-
-Also, this is non-trivial if one is to represent times before the epoch.
-
-#### The chrono approach
-
-The famous `chrono` crate sets it to an
-[arbitrary value](https://docs.rs/chrono/0.4.42/chrono/struct.NaiveDate.html#associatedconstant.MAX)
-hoping it will be representable on every operating system, despite it being
-potentially possible to have room for even higher values.  This is not a real
-physical maximum but in my opinion a rather desperate approach to find a
-practical solution without having to worry too much about operating system specifics.
-
-#### The unportable approach
-
-Write your own constant for the hypothetical `SystemTime::MAX` and
-`SystemTime::MIN` and use `#[cfg]` directives, thereby doing something that
-should be the responsibility of the standard library.
-
-Personally, I am not a fan of this approach.  It requires constant care and
-maintenance.
 
 ## Links and related work
 
