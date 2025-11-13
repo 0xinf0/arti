@@ -25,8 +25,10 @@ proposes the provision, or rather the public exposure, of these limits.
 <!-- Next add any motivating examples. Examples should ideally be real world examples, or minimized versions of the real world example in scenarios where the motivating code is not open source. Don't propose changes you think might *hypothetically* be useful; real use cases help make sure we have the right design. -->
 ```
 
-As seen below (in `Links and related work`) this feature has been requested
-several times.  Below are some examples.
+As seen below (in `Links and related work`) this feature has been requested or
+pitched at least seven times, potentially even more.
+
+Below are some examples outlining a need for this in the real world.
 
 #### Minimal example
 
@@ -34,7 +36,7 @@ several times.  Below are some examples.
 use std::time::{Duration, SystemTime};
 
 fn main() {
-    // Query document from database and tolerate a clock skew of 3 minutes.
+    // Expire all things more than 3 minutes old.
     let configured_expiry = Duration::from_secs(60 * 3);
     let expiry_threshold =
         SystemTime::now()
@@ -70,6 +72,13 @@ If you have a sketch of a concrete solution, please include it here. You don't h
 
 If you want to quickly check whether *any* some solution to the problem would be acceptable, you can delete this section.
 -->
+```
+
+```rust
+impl SystemTime {
+    pub const MAX: SystemTime = ...;
+    pub const MIN: SystemTime = ...;
+}
 ```
 
 See <https://github.com/rust-lang/rust/pull/148825> which already contains a
