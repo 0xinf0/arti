@@ -63,7 +63,7 @@ openssl = { version = "0.10.48", optional = true }
 rand = "0.9.1"
 rand_core = "0.9.3"
 rand_core_06 = { package = "rand_core", version = "0.6" }
-rsa = "0.9.0"
+rsa = "0.9.10"
 safelog = { version = "0.7.0", path = "../safelog" }
 serde = "1.0.103"
 sha1 = "0.10.0"
